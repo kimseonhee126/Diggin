@@ -12,6 +12,7 @@ import { logout, rateTitle } from "@/app/actions";
 
 const MENU = [
   { href: "/", label: "홈" },
+  { href: "/search", label: "찾기" },
   { href: "/rate", label: "평가하기" },
   { href: "/me", label: "내 취향" },
 ];

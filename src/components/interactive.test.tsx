@@ -67,6 +67,19 @@ describe("RatingSegment", () => {
 });
 
 describe("TopNav", () => {
+  it("메뉴는 홈, 찾기, 평가하기, 내 취향 순서다", () => {
+    path.current = "/search";
+    render(<TopNav user={{ name: "범죄극 마니아", image: null, admin: false, actingAs: false }} />);
+    const menu = screen.getAllByRole("listitem").map((li) => li.querySelector("a")!);
+    expect(menu.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+      ["홈", "/"],
+      ["찾기", "/search"],
+      ["평가하기", "/rate"],
+      ["내 취향", "/me"],
+    ]);
+    expect(screen.getByRole("link", { name: "찾기" })).toHaveClass("font-bold");
+  });
+
   const base = { name: "범죄극 마니아", image: null, admin: false, actingAs: false };
 
   it("지금 화면의 메뉴만 굵게 표시한다", () => {
