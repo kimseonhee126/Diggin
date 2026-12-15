@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 import { Button } from "@/components/ui/button";
@@ -100,9 +100,11 @@ export const RATINGS = [
 
 // 세 칸 너비가 같고 고정이라, 무엇을 고르든 버튼 크기가 변하지 않는다.
 // titleId 를 주면 고르는 즉시 DB 에 저장하고, 저장에 실패하면 이전 선택으로 되돌린다.
-export function RatingSegment({ initial, className, onChange, titleId, userId }: { initial?: number; className?: string; onChange?: (v: number | undefined) => void; titleId?: number; userId?: number }) {
+// refreshOnSave 면 저장에 성공한 뒤 화면을 다시 불러와 추천과 매칭률을 새 평가로 다시 계산한다(홈, 작품 상세).
+export function RatingSegment({ initial, className, onChange, titleId, userId, refreshOnSave = false }: { initial?: number; className?: string; onChange?: (v: number | undefined) => void; titleId?: number; userId?: number; refreshOnSave?: boolean }) {
   const [value, setValue] = useState(initial ? String(initial) : "");
   const [, startTransition] = useTransition();
+  const router = useRouter();
   return (
     <ToggleGroup
       type="single"
@@ -115,6 +117,7 @@ export function RatingSegment({ initial, className, onChange, titleId, userId }:
           startTransition(async () => {
             try {
               await rateTitle(titleId, v ? Number(v) : null, userId);
+              if (refreshOnSave) router.refresh();
             } catch {
               setValue(prev);
             }

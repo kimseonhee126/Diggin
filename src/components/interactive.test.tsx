@@ -4,9 +4,9 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { rateTitle, path } = vi.hoisted(() => ({ rateTitle: vi.fn(), path: { current: "/" } }));
+const { rateTitle, path, refresh } = vi.hoisted(() => ({ rateTitle: vi.fn(), path: { current: "/" }, refresh: vi.fn() }));
 vi.mock("@/app/actions", () => ({ rateTitle, logout: vi.fn() }));
-vi.mock("next/navigation", () => ({ usePathname: () => path.current }));
+vi.mock("next/navigation", () => ({ usePathname: () => path.current, useRouter: () => ({ refresh }) }));
 
 import { AdminNav, RatingSegment, TopNav } from "@/components/interactive";
 
@@ -54,6 +54,31 @@ describe("RatingSegment", () => {
     render(<RatingSegment titleId={100} initial={1} />);
     await user.click(option("최고예요"));
     await waitFor(() => expect(checked()).toEqual(["좋아요"]));
+  });
+
+  it("refreshOnSave 면 저장에 성공한 뒤 화면을 다시 불러온다(추천과 %가 바로 바뀜)", async () => {
+    const user = userEvent.setup();
+    render(<RatingSegment titleId={100} refreshOnSave />);
+    await user.click(option("최고예요"));
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    expect(rateTitle.mock.invocationCallOrder[0]).toBeLessThan(refresh.mock.invocationCallOrder[0]);
+  });
+
+  it("저장에 실패하면 화면을 다시 불러오지 않는다", async () => {
+    rateTitle.mockRejectedValueOnce(new Error("DB 오류"));
+    const user = userEvent.setup();
+    render(<RatingSegment titleId={100} refreshOnSave />);
+    await user.click(option("좋아요"));
+    await waitFor(() => expect(checked()).toEqual([]));
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("refreshOnSave 가 없으면 저장만 하고 화면은 그대로 둔다(평가하기 화면에서 다음 작품이 밀리지 않게)", async () => {
+    const user = userEvent.setup();
+    render(<RatingSegment titleId={100} />);
+    await user.click(option("좋아요"));
+    await waitFor(() => expect(rateTitle).toHaveBeenCalled());
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("titleId 가 없으면 저장하지 않고 onChange 만 알린다(취향 시작하기용)", async () => {

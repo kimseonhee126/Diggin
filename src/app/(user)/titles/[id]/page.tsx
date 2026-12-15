@@ -57,7 +57,7 @@ async function TitlePage({ params }: PageProps<"/titles/[id]">) {
           </div>
           <div className="mt-auto flex flex-col gap-2.5">
             <p className="text-[15px] font-bold">이 작품 어땠어요?</p>
-            <RatingSegment initial={ratings.get(title.id)} titleId={title.id} />
+            <RatingSegment initial={ratings.get(title.id)} titleId={title.id} refreshOnSave />
           </div>
         </div>
       </Panel>

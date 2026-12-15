@@ -57,7 +57,7 @@ async function Home() {
               <Button asChild className="w-[104px]">
                 <Link href={`/titles/${top.title.id}`}>자세히 보기</Link>
               </Button>
-              <RatingSegment titleId={top.title.id} />
+              <RatingSegment titleId={top.title.id} refreshOnSave />
             </div>
           </div>
         </Panel>
