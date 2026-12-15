@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Panel, PanelTitle, Poster, ShareBar, Tag } from "@/components/kit";
 import { RatingSegment } from "@/components/interactive";
 import { detailMetaOf, getCatalog, label, MIN_RECOMMENDATIONS, nameOf, synopsisOf, tasteOf, toCard } from "@/lib/catalog";
-import { recommendWithEmbeddings } from "@/lib/embedding";
+import { recommendDiverse } from "@/lib/embedding";
 import { HomeGrid } from "./home-grid";
 import { currentUser, ratingsOf } from "@/lib/users";
 
@@ -16,8 +16,8 @@ async function Home() {
   const ratings = await ratingsOf(user.id);
   // 처음 로그인한 유저는 취향 시작하기부터
   if (ratings.size === 0 && !user.onboarded_at) redirect("/start");
-  // 맨 위 대표 1편 + 아래 목록 최소 100편. a(임베딩 코사인 유사도) 0.6 + c(넷플릭스 비슷한 작품) 0.4 로 섞는다
-  const picks = await recommendWithEmbeddings(catalog, ratings, MIN_RECOMMENDATIONS + 1);
+  // 맨 위 대표 1편 + 아래 목록 최소 100편. a(좋아한 작품마다 찾은 임베딩 유사도) 0.6 + c(넷플릭스 비슷한 작품) 0.4 로 섞고, 상위 300편은 다양성(MMR) 순서로 정렬한다
+  const picks = await recommendDiverse(catalog, ratings, MIN_RECOMMENDATIONS + 1);
 
   if (picks.length === 0) {
     return (

@@ -6,7 +6,7 @@ import { Check, ChevronLeft } from "lucide-react";
 import { Panel, PanelTitle, Poster, Tag, TitleCard } from "@/components/kit";
 import { RatingSegment } from "@/components/interactive";
 import { detailMetaOf, getCatalog, label, moodsOf, nameOf, synopsisOf, tasteOf } from "@/lib/catalog";
-import { recommendWithEmbeddings } from "@/lib/embedding";
+import { recommendDiverse } from "@/lib/embedding";
 import { currentUser, ratingsOf } from "@/lib/users";
 
 async function TitlePage({ params }: PageProps<"/titles/[id]">) {
@@ -15,7 +15,7 @@ async function TitlePage({ params }: PageProps<"/titles/[id]">) {
   if (!title) notFound();
 
   const ratings = await ratingsOf(user.id);
-  const picks = await recommendWithEmbeddings(catalog, ratings);
+  const picks = await recommendDiverse(catalog, ratings);
   const matchOf = new Map(picks.map((p) => [p.title.id, p.match]));
   const pick = picks.find((p) => p.title.id === title.id);
   const taste = tasteOf(catalog, ratings);

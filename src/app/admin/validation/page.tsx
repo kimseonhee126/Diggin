@@ -12,8 +12,11 @@ const pct = (v: number | null) => (v === null ? "-" : `${Math.round(v * 100)}%`)
 
 async function ValidationPage() {
   await requireAdmin();
-  // 가장 최근 실행에서 만든 두 방식(c, a+c)
-  const runs = (await query<Run>("SELECT *, to_char(created_at AT TIME ZONE 'Asia/Seoul', 'MM월 DD일 HH24:MI') AS created_at FROM recommendation_runs ORDER BY id DESC LIMIT 2")).reverse();
+  // 가장 최근 검증에서 만든 방식들(같은 검증은 1분 안에 저장된다)
+  const runs = await query<Run>(
+    `SELECT *, to_char(created_at AT TIME ZONE 'Asia/Seoul', 'MM월 DD일 HH24:MI') AS created_at FROM recommendation_runs
+     WHERE created_at >= (SELECT max(created_at) FROM recommendation_runs) - interval '1 minute' ORDER BY id`,
+  );
   const rows = runs.length
     ? await query<{ run_id: number; user_id: number; name: string; title_id: number }>(
         `SELECT r.run_id, r.user_id, u.name, r.title_id FROM recommendation_results r JOIN users u ON u.id = r.user_id
@@ -42,7 +45,7 @@ async function ValidationPage() {
         </Panel>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-3 gap-4">
             {runs.map((r) => (
               <Panel key={r.id} className="gap-3">
                 <p className="truncate text-sm font-medium text-muted-foreground">{r.name}</p>
@@ -64,19 +67,21 @@ async function ValidationPage() {
           </div>
 
           <Panel className="gap-2">
-            <PanelTitle title="유저별로 두 방식 추천이 얼마나 겹치나요" sub="겹친 수가 적을수록 임베딩을 넣어 추천이 많이 바뀐 거예요" />
-            <div className="grid grid-cols-[1fr_140px_140px] gap-x-4 border-b pb-2 text-[13px] text-subtle">
+            <PanelTitle title="c 방식과 상위 20편이 얼마나 겹치나요" sub="겹친 수가 적을수록 c 방식(비슷한 작품)과 추천이 많이 달라진 거예요" />
+            <div className="grid gap-x-4 border-b pb-2 text-[13px] text-subtle" style={{ gridTemplateColumns: `1fr repeat(${runs.length - 1}, 200px)` }}>
               <span>유저</span>
-              <span className="text-right">상위 20편 중 겹침</span>
-              <span className="text-right">상위 100편 중 겹침</span>
+              {runs.slice(1).map((r) => (
+                <span key={r.id} className="truncate text-right">{r.name}</span>
+              ))}
             </div>
             {users.map(([id, name]) => {
-              const [c, ac] = runs.map((r) => listOf(r.id, id));
+              const [c, ...others] = runs.map((r) => listOf(r.id, id));
               return (
-                <div key={id} className="grid h-12 grid-cols-[1fr_140px_140px] items-center gap-x-4 text-[15px]">
+                <div key={id} className="grid h-12 items-center gap-x-4 text-[15px]" style={{ gridTemplateColumns: `1fr repeat(${others.length}, 200px)` }}>
                   <span className="truncate font-bold">{name}</span>
-                  <span className="text-right">{overlapAt(c, ac, 20)}편</span>
-                  <span className="text-right">{overlapAt(c, ac, 100)}편</span>
+                  {others.map((o, i) => (
+                    <span key={i} className="text-right">{overlapAt(c, o, 20)}편</span>
+                  ))}
                 </div>
               );
             })}

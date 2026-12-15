@@ -1,6 +1,6 @@
 import { query } from "@/lib/db";
 import { getCatalog, MIN_RECOMMENDATIONS, recommendAtLeast } from "@/lib/catalog";
-import { EMBEDDING_MODEL, recommendWithEmbeddings, WEIGHTS } from "@/lib/embedding";
+import { EMBEDDING_MODEL, recommendDiverse, recommendWithEmbeddings, WEIGHTS } from "@/lib/embedding";
 import { ratingsOf } from "@/lib/users";
 import { evaluate } from "@/lib/validation";
 
@@ -13,6 +13,7 @@ export async function runAllValidation() {
   const users = await Promise.all(ids.map(async ({ id }) => ({ id, ratings: await ratingsOf(id) })));
   return evaluate(users, [
     { name: "c 방식(비슷한 작품)", weights: { a: 0, c: 1 }, model: null, recommend: async (r) => recommendAtLeast(catalog, r, MIN_RECOMMENDATIONS) },
-    { name: "a+c 섞기(임베딩 포함)", weights: WEIGHTS, model: EMBEDDING_MODEL, recommend: (r) => recommendWithEmbeddings(catalog, r, MIN_RECOMMENDATIONS) },
+    { name: "a+c 섞기(취향 평균)", weights: WEIGHTS, model: EMBEDDING_MODEL, recommend: (r) => recommendWithEmbeddings(catalog, r, MIN_RECOMMENDATIONS) },
+    { name: "a+c 섞기(여러 취향 + 다양성)", weights: WEIGHTS, model: EMBEDDING_MODEL, recommend: (r) => recommendDiverse(catalog, r, MIN_RECOMMENDATIONS) },
   ]);
 }
