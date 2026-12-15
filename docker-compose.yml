@@ -1,0 +1,23 @@
+# 로컬 개발용 PostgreSQL 16 + pgvector.
+# 처음 뜰 때(볼륨이 비어 있을 때)만 db/01_schema.sql 이 자동 적용된다.
+# 스키마를 다시 적용하려면: docker compose down -v && docker compose up -d
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: diggin-postgres
+    environment:
+      POSTGRES_DB: diggin
+      POSTGRES_USER: diggin
+      POSTGRES_PASSWORD: diggin # ponytail: 로컬 전용 값, 외부 배포 시 .env 로 분리
+    ports:
+      - "5433:5432" # 5432 는 다른 프로젝트(re-gram-postgres)가 사용 중
+    volumes:
+      - diggin-pgdata:/var/lib/postgresql/data
+      - ./db/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U diggin -d diggin"]
+      interval: 2s
+      retries: 15
+
+volumes:
+  diggin-pgdata:
